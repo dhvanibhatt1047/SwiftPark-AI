@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - SwiftPark AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../static/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-gray-50">
+
+    <nav class="bg-blue-700 text-white p-4 shadow-lg flex justify-between items-center px-10">
+        <div>
+            <h1 class="text-xl font-bold">SwiftPark AI <span class="text-blue-200 text-sm font-normal">| User Portal</span></h1>
+        </div>
+        <div class="flex items-center gap-4">
+            <span class="text-sm font-medium text-blue-100">Welcome, <strong id="userNameDisplay" class="text-white">Guest</strong></span>
+            <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-sm font-bold transition-all shadow-md">
+                Logout
+            </button>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6">
+        
+        <div class="bg-white p-6 rounded-xl shadow-sm mb-8 flex flex-wrap gap-6 items-end border border-gray-100">
+            <div>
+                <label class="block text-sm font-semibold text-gray-600 mb-1">1. Vehicle Type</label>
+                <select id="vTypeDisplay" disabled class="w-48 p-2 border rounded-lg bg-gray-50 text-gray-500 cursor-not-allowed">
+                    <option value="2-Wheeler">Two-Wheeler</option>
+                    <option value="4-Wheeler">Four-Wheeler</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-600 mb-1">1. Select Location</label>
+                <select id="siteSelect" class="w-48 p-2 border border-blue-200 rounded-lg bg-blue-50 font-bold text-blue-700" onchange="updateUserView()">
+                    <option value="1">Main Central</option>
+                    <option value="2">North Plaza</option>
+                    <option value="3">East Mall</option>
+                    <option value="4">South Metro</option>
+                    <option value="5">West Business</option>
+                    <option value="6">Airport Ext</option>
+                    <option value="7">Railway Side</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-gray-600 mb-1">2. Select Floor</label>
+                <select id="floorSelect" class="w-48 p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-400" onchange="updateUserView()">
+                    <option value="1">1st Floor (2-Wheeler)</option>
+                    <option value="2">2nd Floor (2-Wheeler)</option>
+                    <option value="3">3rd Floor (2-Wheeler)</option>
+                    <option value="4">4th Floor (4-Wheeler)</option>
+                    <option value="5">5th Floor (4-Wheeler)</option>
+                    <option value="6">6th Floor (4-Wheeler)</option>
+                </select>
+            </div>
+
+            <div id="stats-summary" class="flex-grow text-right pb-2 text-sm font-medium text-gray-500">
+                </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">🏍️ Two-Wheeler Rates</h3>
+            <ul class="space-y-3">
+                <li class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-4 h-4 bg-blue-600 rounded shadow-sm border border-blue-700"></div> 
+                        <span class="text-sm font-bold text-gray-700">Premium</span>
+                    </div>
+                    <span class="font-bold text-blue-700">30 INR / hr</span>
+                </li>
+                <li class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-4 h-4 bg-amber-400 rounded shadow-sm border border-amber-500"></div> 
+                        <span class="text-sm font-bold text-gray-700">Standard</span>
+                    </div>
+                    <span class="font-bold text-amber-600">25 INR / hr</span>
+                </li>
+                <li class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-4 h-4 bg-emerald-500 rounded shadow-sm border border-emerald-600"></div> 
+                        <span class="text-sm font-bold text-gray-700">Economy</span>
+                    </div>
+                    <span class="font-bold text-emerald-600">20 INR / hr</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm border border-gray-100">
+            <h3 class="font-bold text-gray-800 mb-4 border-b pb-2">🚗 Four-Wheeler Rates</h3>
+            <ul class="space-y-3">
+                <li class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-4 h-4 bg-blue-600 rounded shadow-sm border border-blue-700"></div> 
+                        <span class="text-sm font-bold text-gray-700">Premium</span>
+                    </div>
+                    <span class="font-bold text-blue-700">50 INR / hr</span>
+                </li>
+                <li class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-4 h-4 bg-amber-400 rounded shadow-sm border border-amber-500"></div> 
+                        <span class="text-sm font-bold text-gray-700">Standard</span>
+                    </div>
+                    <span class="font-bold text-amber-600">45 INR / hr</span>
+                </li>
+                <li class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-4 h-4 bg-emerald-500 rounded shadow-sm border border-emerald-600"></div> 
+                        <span class="text-sm font-bold text-gray-700">Economy</span>
+                    </div>
+                    <span class="font-bold text-emerald-600">40 INR / hr</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+<div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-lg mb-8 flex justify-between items-center">
+    <p class="text-sm text-yellow-800">
+        <strong>Pro Tip:</strong> Valet parking is available for an additional <strong>50 INR</strong>. 
+        Ask the Entry Admin for assistance!
+    </p>
+    <span class="text-xs font-bold text-yellow-600 uppercase">Valet Available</span>
+</div>
+
+        <div class="bg-white p-8 rounded-2xl shadow-inner border border-gray-100">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-lg font-bold text-gray-700">Live Parking Map</h2>
+                <span id="currentFloorLabel" class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-bold uppercase tracking-wider">Floor 1</span>
+            </div>
+
+            <div id="parking-grid" class="grid grid-cols-10 gap-3"></div>
+
+            <div class="flex flex-wrap gap-6 text-sm font-medium mt-6 p-4 bg-gray-50 rounded-xl">
+                <span class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-blue-500 rounded shadow-sm"></div> Premium (Available)
+                </span>
+                <span class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-yellow-400 rounded shadow-sm"></div> Standard (Available)
+                </span>
+                <span class="flex items-center gap-2">
+                    <div class="w-4 h-4 bg-green-500 rounded shadow-sm"></div> Economy (Available)
+                </span>
+                <span class="flex items-center gap-2 border-l pl-6">
+                    <div class="w-4 h-4 bg-red-500 rounded shadow-sm"></div> Occupied (Full)
+                </span>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl shadow-xl border border-gray-200 mt-8">
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2">📍 Location Navigator</h2>
+                <div id="map" style="height: 400px; width: 100%; z-index: 1;" class="rounded-2xl shadow-inner border"></div>
+            </div>
+        </div>
+
+    <script>
+        // Feature: Initialize User Page
+        document.addEventListener('DOMContentLoaded', () => {
+            const email = localStorage.getItem('userEmail') || 'Guest';
+            document.getElementById('userNameDisplay').innerText = email;
+            updateUserView();
+        });
+
+        // Feature: Handle Floor Changes for Users
+        function updateUserView() {
+            const floor = document.getElementById('floorSelect').value;
+            const siteId = document.getElementById('siteSelect').value; // Get the Site ID
+            const vTypeSelect = document.getElementById('vTypeDisplay');
+            const floorLabel = document.getElementById('currentFloorLabel');
+
+            if (floor <= 3) {
+                vTypeSelect.value = "2-Wheeler";
+                floorLabel.innerText = `Floor ${floor} (2-Wheeler)`;
+            } else {
+                vTypeSelect.value = "4-Wheeler";
+                floorLabel.innerText = `Floor ${floor} (4-Wheeler)`;
+            }
+
+            // Pass BOTH floor and siteId to your script.js function
+            if (typeof loadParkingSlots === "function") {
+                loadParkingSlots(floor, siteId);
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = "/";
+        }
+
+        // Feature 8: Security - Disable interactions for Users
+        function showSlotDetails() {
+            alert("🔒 Access Denied: Contact the Entry Admin at the gate to view vehicle details.");
+        }
+        
+        function handleBooking() {
+            alert("🔒 View-Only Mode: Users cannot book slots directly. Please proceed to the Entry Gate.");
+        }
+
+        var leafMap = L.map('map').setView([23.0225, 72.5714], 12);
+        
+        // Add the Map Tiles (OpenStreetMap)
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(leafMap);
+
+        const sites = {
+            "1": { name: "Main Central", lat: 23.0225, lng: 72.5714 },
+            "2": { name: "North Plaza", lat: 23.0330, lng: 72.5850 },
+            "3": { name: "East Mall", lat: 23.0120, lng: 72.6010 },
+            "4": { name: "South Metro", lat: 22.9980, lng: 72.5650 },
+            "5": { name: "West Business", lat: 23.0300, lng: 72.5200 },
+            "6": { name: "Airport Ext", lat: 23.0750, lng: 72.6250 },
+            "7": { name: "Railway Side", lat: 23.0280, lng: 72.6000 }
+        };
+
+        // Add Markers for each site
+        for (let id in sites) {
+            L.marker([sites[id].lat, sites[id].lng]).addTo(leafMap)
+                .bindPopup(`<b>${sites[id].name}</b><br>SwiftPark Site ${id}`);
+        }
+    </script>
+
+    <script src="../static/script.js"></script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_KEY_HERE&callback=initMap" async defer></script>
+</body>
+</html>

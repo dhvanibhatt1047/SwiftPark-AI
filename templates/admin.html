@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - SwiftPark AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="../static/style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body class="bg-slate-50">
+
+    <nav class="bg-blue-700 text-white p-4 shadow-lg flex justify-between items-center px-10">
+        <div>
+            <h1 class="text-xl font-bold">SwiftPark AI: Admin Control</h1>
+            <div class="flex gap-2 items-center">
+                <p id="admin-role-display" class="text-xs text-blue-200 uppercase font-semibold">Role: Loading...</p>
+                <span class="text-white text-xs px-2 py-0.5 bg-blue-800 rounded" id="site-display">Site: --</span>
+            </div>
+        </div>
+        <div class="flex gap-4">
+            <button onclick="exportCSV()" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded-lg text-sm font-bold transition-all">
+                Generate Monthly CSV
+            </button>
+            <button onclick="logout()" class="bg-red-500 px-4 py-2 rounded-lg text-sm font-bold">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container mx-auto p-6">
+        <div class="filter-bar flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex gap-4 items-center">
+                <select id="floorSelect" class="p-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" onchange="updateVehicleType()">
+                    <option value="1">1st Floor (A)</option>
+                    <option value="2">2nd Floor (B)</option>
+                    <option value="3">3rd Floor (C)</option>
+                    <option value="4">4th Floor (D)</option>
+                    <option value="5">5th Floor (E)</option>
+                    <option value="6">6th Floor (F)</option>
+                </select>
+
+                <div id="vehicleNotice" class="text-sm font-semibold px-3 py-2 bg-blue-50 text-blue-700 rounded-lg">
+                    Vehicle: <span id="currentVehicleLabel">Two-Wheeler</span>
+                </div>
+            </div>
+            
+            <button id="entry-book-btn" onclick="openBookingModal()" class="hidden bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-bold transition-all">
+                + New Booking
+            </button>
+        </div>
+
+        <div class="bg-white p-8 rounded-3xl shadow-xl border border-gray-200 mt-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Floor Layout <span id="floor-label" class="text-blue-600"></span></h2>
+                <div class="flex flex-wrap gap-4 text-sm font-bold bg-gray-50 p-3 rounded-xl border border-gray-100">
+                    <span class="flex items-center gap-2">
+                        <div class="w-4 h-4 bg-blue-600 rounded shadow-sm border border-blue-700"></div> 
+                        <span class="text-blue-700">Premium</span>
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <div class="w-4 h-4 bg-amber-400 rounded shadow-sm border border-amber-500"></div> 
+                        <span class="text-amber-600">Standard</span>
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <div class="w-4 h-4 bg-emerald-500 rounded shadow-sm border border-emerald-600"></div> 
+                        <span class="text-emerald-700">Economy</span>
+                    </span>
+                    <span class="flex items-center gap-2 border-l-2 pl-4 ml-2">
+                        <div class="w-4 h-4 bg-red-500 rounded shadow-sm border border-red-600"></div> 
+                        <span class="text-red-700">Occupied</span>
+                    </span>
+                </div>
+            </div>
+            <div id="parking-grid" class="grid grid-cols-10 gap-3"></div>
+        </div>
+
+        <div class="bg-white p-6 rounded-3xl shadow-xl border border-gray-200 mt-8">
+            <h2 class="text-xl font-bold mb-4 flex items-center gap-2">📍 Assigned Site Location</h2>
+            <div id="admin-map" style="height: 300px; width: 100%; z-index: 1;" class="rounded-2xl shadow-inner border"></div>
+            <p id="site-address-display" class="mt-3 text-sm text-gray-500 font-medium italic"></p>
+        </div>
+    </div>
+
+    <div id="booking-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-2xl shadow-xl w-96">
+            <h2 class="text-xl font-bold mb-4">Entry Booking</h2>
+            <input id="book-name" type="text" placeholder="Owner Name" class="w-full p-2 mb-3 border rounded">
+            <input id="book-plate" type="text" placeholder="Number Plate" class="w-full p-2 mb-3 border rounded">
+            <input id="book-contact" type="text" placeholder="Contact Number" class="w-full p-2 mb-3 border rounded">
+            <div class="flex gap-2 mb-3">
+                <input id="book-start" type="time" class="w-1/2 p-2 border rounded">
+                <input id="book-end" type="time" class="w-1/2 p-2 border rounded">
+            </div>
+            
+            <div class="flex items-center gap-2 mb-4 p-2 bg-blue-50 rounded-lg border border-blue-100">
+                <input type="checkbox" id="valet-checkbox" class="w-4 h-4 cursor-pointer">
+                <label for="valet-checkbox" class="text-sm font-bold text-blue-700 cursor-pointer">Add Valet Service (50 INR)</label>
+            </div>
+
+            <button onclick="submitBooking()" class="w-full bg-blue-600 text-white py-2 rounded-lg font-bold">Confirm Entry</button>
+            <button onclick="closeBookingModal()" class="w-full mt-2 text-gray-500">Cancel</button>
+        </div>
+    </div>
+
+    <div id="exit-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-2xl shadow-xl w-96">
+            <h2 class="text-xl font-bold mb-2">Process Exit</h2>
+            <p id="exit-slot-info" class="text-sm text-blue-600 font-bold mb-4"></p>
+            
+            <div class="bg-gray-50 p-3 rounded-lg mb-4 space-y-1 text-xs">
+                <p>User: <span id="exit-user" class="font-semibold text-gray-800"></span></p>
+                <p>Plate: <span id="exit-plate" class="font-semibold text-gray-800"></span></p>
+                <div id="bill-breakdown" class="pt-1 border-t border-gray-200 mt-1">
+                    </div>
+            </div>
+
+            <label class="block text-xs font-bold text-gray-500 mb-1">Actual Hours Parked</label>
+            <input id="actual-hours" type="number" placeholder="Enter total hours" class="w-full p-2 mb-3 border rounded focus:ring-2 focus:ring-red-400 outline-none" oninput="calculateTotalBill()">
+            
+            <div class="flex justify-between items-center bg-red-50 p-3 rounded-lg mb-4 border border-red-200">
+                <span class="text-sm font-bold text-red-800">Total Final Bill:</span>
+                <span id="extra-fee-display" class="text-lg font-black text-red-900">0 INR</span>
+            </div>
+
+            <button onclick="confirmExit()" class="w-full bg-red-600 text-white py-2 rounded-lg font-bold">Collect Payment & Vacate</button>
+            <button onclick="closeExitModal()" class="w-full mt-2 text-gray-500">Cancel</button>
+        </div>
+    </div>
+
+    <script src="../static/script.js"></script>
+    <script>
+        let currentSelectedSlot = null;
+        let currentPlannedHours = 0;
+
+        function applyPermissions() {
+            const adminType = localStorage.getItem('adminType');
+            const adminFloor = localStorage.getItem('adminFloor');
+            const adminSite = localStorage.getItem('assignedSiteId');
+            const roleDisplay = document.getElementById('admin-role-display');
+            const bookBtn = document.getElementById('entry-book-btn');
+            const floorSelect = document.getElementById('floorSelect');
+
+            const siteDisplay = document.getElementById('site-display');
+            if(siteDisplay) siteDisplay.innerText = `Site: ${adminSite || '1'}`;
+
+            if (roleDisplay) roleDisplay.innerText = `Role: ${adminType ? adminType.toUpperCase() : 'GENERAL'} ADMIN`;
+            if (adminType === 'entry') bookBtn.classList.remove('hidden');
+            else bookBtn.classList.add('hidden');
+
+            if (adminType === 'floor' && adminFloor) {
+                floorSelect.value = adminFloor;
+                floorSelect.disabled = false; 
+                updateVehicleType();
+            }
+        }
+
+        function updateVehicleType() {
+            const floor = document.getElementById('floorSelect').value;
+            const label = document.getElementById('currentVehicleLabel');
+            const floorLabel = document.getElementById('floor-label'); // Get the text next to "Floor Layout"
+
+            if (floor <= 3) {
+                label.innerText = "Two-Wheeler Only";
+                label.parentElement.className = "text-sm font-semibold px-3 py-2 bg-green-50 text-green-700 rounded-lg";
+                if(floorLabel) floorLabel.innerText = `(Floor ${floor} - 2W)`;
+            } else {
+                label.innerText = "Four-Wheeler Only";
+                label.parentElement.className = "text-sm font-semibold px-3 py-2 bg-purple-50 text-purple-700 rounded-lg";
+                if(floorLabel) floorLabel.innerText = `(Floor ${floor} - 4W)`;
+            }
+
+            // Explicitly pass the site from storage to the loader
+            const adminSite = localStorage.getItem('assignedSiteId') || '1';
+            if (typeof loadParkingSlots === "function") {
+                loadParkingSlots(floor, adminSite); 
+            }
+        }
+
+        function openBookingModal() { 
+            document.getElementById('booking-modal').classList.remove('hidden'); 
+        }
+        function closeBookingModal() { 
+            document.getElementById('booking-modal').classList.add('hidden'); 
+        }
+        
+        // --- EXIT LOGIC ---
+        function openExitModal(slot) {
+            currentSelectedSlot = slot;
+            currentPlannedHours = slot.billed_hours || 0;
+            const valetFee = slot.valet_service ? 50 : 0;
+            
+            document.getElementById('exit-modal').classList.remove('hidden');
+            document.getElementById('exit-slot-info').innerText = `Slot: ${slot.id}`;
+            document.getElementById('exit-user').innerText = slot.user;
+            document.getElementById('exit-plate').innerText = slot.plate;
+            
+            document.getElementById('bill-breakdown').innerHTML = `
+                <p>Base Parking Fee: <b>${slot.base_parking_fee} INR</b> (${currentPlannedHours} hrs)</p>
+                <p>Valet Service: <b>${valetFee} INR</b></p>
+            `;
+
+            document.getElementById('actual-hours').value = "";
+            document.getElementById('extra-fee-display').innerText = `${slot.base_parking_fee + valetFee} INR`;
+        }
+
+        function calculateTotalBill() {
+            const actual = document.getElementById('actual-hours').value;
+            const valetFee = currentSelectedSlot.valet_service ? 50 : 0;
+            const baseFee = currentSelectedSlot.base_parking_fee;
+            
+            // Tiered Penalty: Determine the rate used for the base fee
+            const originalRate = baseFee / currentPlannedHours;
+            const extraHours = Math.max(0, actual - currentPlannedHours);
+            const penalty = extraHours * originalRate; 
+            
+            const total = baseFee + valetFee + penalty;
+            document.getElementById('extra-fee-display').innerText = `${Math.ceil(total)} INR`;
+        }
+
+        async function confirmExit() {
+            const actual = document.getElementById('actual-hours').value;
+            if(!actual) { alert("Enter actual hours parked."); return; }
+
+            const valetFee = currentSelectedSlot.valet_service ? 50 : 0;
+            const baseFee = currentSelectedSlot.base_parking_fee;
+            const originalRate = baseFee / currentPlannedHours;
+            const extraHours = Math.max(0, actual - currentPlannedHours);
+            const penalty = extraHours * originalRate;
+
+            const response = await fetch('/api/process_exit', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    slot_id: currentSelectedSlot.id,
+                    vehicle_type: document.getElementById('floorSelect').value <= 3 ? "2-Wheeler" : "4-Wheeler",
+                    penalty_amount: penalty,
+                    valet_fee: valetFee,
+                    base_fee: baseFee,
+                    site_id: localStorage.getItem('assignedSiteId') 
+                })
+            });
+            
+            const result = await response.json();
+            closeExitModal();
+            updateVehicleType();
+            alert(`${result.msg}\nTotal Collected: ${Math.ceil(baseFee + valetFee + penalty)} INR`);
+        }
+
+        function exportCSV() {
+            const floor = document.getElementById('floorSelect').value;
+            const siteId = localStorage.getItem('assignedSiteId') || '1';
+            // Send site_id as a parameter so the backend filters history correctly
+            window.location.href = `/api/export_csv/${floor}?site_id=${siteId}`;
+        }
+
+        function closeExitModal() { 
+            document.getElementById('exit-modal').classList.add('hidden'); 
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = "/";
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyPermissions();
+            updateVehicleType();
+        });
+
+        // Auto-refresh the parking grid every 30 seconds for live tracking
+        setInterval(() => {
+            const floor = document.getElementById('floorSelect').value;
+            updateVehicleType(); 
+        }, 30000);
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const adminSiteId = localStorage.getItem('assignedSiteId') || "1";
+            
+            const sites = {
+                "1": { name: "Main Central", lat: 23.0225, lng: 72.5714, addr: "Bhadra, Ahmedabad" },
+                "2": { name: "North Plaza", lat: 23.0330, lng: 72.5850, addr: "Motera, Ahmedabad" },
+                "3": { name: "East Mall", lat: 23.0120, lng: 72.6010, addr: "Kankaria, Ahmedabad" },
+                "4": { name: "South Metro", lat: 22.9980, lng: 72.5650, addr: "Vasna, Ahmedabad" },
+                "5": { name: "West Business", lat: 23.0300, lng: 72.5200, addr: "Bodakdev, Ahmedabad" },
+                "6": { name: "Airport Ext", lat: 23.0750, lng: 72.6250, addr: "Hansol, Ahmedabad" },
+                "7": { name: "Railway Side", lat: 23.0280, lng: 72.6000, addr: "Kalupur, Ahmedabad" }
+            };
+
+            // Initialize Map centered on the Admin's specific site
+            const currentSite = sites[adminSiteId];
+            var adminMap = L.map('admin-map').setView([currentSite.lat, currentSite.lng], 15);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(adminMap);
+
+            // Add markers for ALL sites, but highlight the current one
+            for (let id in sites) {
+                const isAssigned = (id === adminSiteId);
+                const marker = L.marker([sites[id].lat, sites[id].lng]).addTo(adminMap)
+                    .bindPopup(`<b>${sites[id].name}</b>${isAssigned ? '<br>(Your Assigned Site)' : ''}`);
+                
+                if (isAssigned) {
+                    marker.openPopup();
+                    document.getElementById('site-address-display').innerText = `Primary Location: ${sites[id].addr}`;
+                }
+            }
+        });
+    </script>
+</body>
+</html>
