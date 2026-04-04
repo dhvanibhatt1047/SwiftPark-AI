@@ -40,7 +40,10 @@ async function loadParkingSlots(floor) {
 
         slots.forEach(slot => {
             const div = document.createElement('div');
-            const slotNum = parseInt(slot.id.split('-')[1]);
+            
+            // 1. You already have this line to extract the number (e.g., 24)
+            const slotNum = parseInt(slot.id.split('-')[1]); 
+            
             let colorClass = "";
 
             if (isLocked) {
@@ -54,25 +57,22 @@ async function loadParkingSlots(floor) {
             }
 
             div.className = `slot border-2 rounded-xl p-4 flex items-center justify-center cursor-pointer transition-all font-bold h-16 shadow-sm ${colorClass}`;
-            div.innerHTML = `<span>${isLocked ? '🔒 ' : ''}${slot.id}</span>`;
             
-            // Disable click if locked
+            // --- UPDATED DISPLAY LOGIC ---
+            // We use slotNum here instead of slot.id to remove the "A-"
+            div.innerHTML = `<span>${isLocked ? '🔒 ' : ''}${slotNum}</span>`;
+            
             div.onclick = () => {
                 if (isLocked) {
                     const role = localStorage.getItem('role');
-                    
                     if (role === 'admin') {
-                        // Standard operational alert for the Entry-Admin
                         alert("🚫 Floor Locked: Please fill the previous floor completely first!");
                     } else {
-                        // Professional "Policy-Based" explanation for the User
                         const prevFloor = (floor == 2 || floor == 3 || floor == 5 || floor == 6) ? (floor - 1) : "the lower";
-                        
                         let userMsg = `--- SwiftPark AI: Access Restricted ---\n\n`;
                         userMsg += `📍 Floor ${floor} is currently in 'Standby Mode'.\n\n`;
                         userMsg += `In accordance with our Smart Energy & Space Optimization Policy, this level remains closed until Floor ${prevFloor} reaches 100% occupancy.\n\n`;
                         userMsg += `Please proceed to an available slot on the lower levels. Thank you.`;
-                        
                         alert(userMsg);
                     }
                 } else {

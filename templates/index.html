@@ -57,6 +57,11 @@
                 <div>
                     <label class="block text-sm font-semibold text-gray-600">Password</label>
                     <input type="password" id="password-input" placeholder="••••••••" class="w-full mt-1 p-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+
+                    <div id="confirm-password-container" class="hidden mt-3">
+                        <label class="block text-sm font-semibold text-gray-600">Confirm Password</label>
+                        <input type="password" id="confirm-password-input" placeholder="••••••••" class="w-full mt-1 p-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
                     
                     <div id="admin-login-extras" class="hidden space-y-3 mt-3">
                         <label class="block text-xs font-bold text-blue-600 uppercase">Admin Assignment</label>
@@ -78,7 +83,7 @@
                 </div>
 
                 <div class="pt-4">
-                    <button type="button" onclick="handleAuth()" id="submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-200 transition-all">
+                    <button type="button" onclick="handleAuth()" id="auth-submit-btn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg shadow-blue-200 transition-all">
                         Get Started
                     </button>
                 </div>
@@ -106,111 +111,135 @@
             const regFields = document.getElementById('register-fields');
             const title = document.getElementById('form-title');
             const adminExtras = document.getElementById('admin-login-extras');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const confirmPassField = document.getElementById('confirm-password-container');
 
             if (type === 'register') {
+                // 1. Show/Hide Elements
                 regFields.classList.remove('hidden');
+                confirmPassField.classList.remove('hidden');
                 title.innerText = "Create Account";
+                submitBtn.innerText = "Sign Up";
+
+                // 2. Highlight Register Button
                 regBtn.classList.add('bg-white', 'shadow-sm', 'text-blue-600');
+                regBtn.classList.remove('text-gray-500');
+
+                // 3. Un-highlight Login Button
                 loginBtn.classList.remove('bg-white', 'shadow-sm', 'text-blue-600');
                 loginBtn.classList.add('text-gray-500');
             } else {
+                // 1. Show/Hide Elements
                 regFields.classList.add('hidden');
-                adminExtras.classList.add('hidden'); // Hide on login unless logic added
+                confirmPassField.classList.add('hidden');
+                adminExtras.classList.add('hidden');
                 title.innerText = "Welcome Back!";
+                submitBtn.innerText = "Sign In";
+
+                // 2. Highlight Login Button
                 loginBtn.classList.add('bg-white', 'shadow-sm', 'text-blue-600');
+                loginBtn.classList.remove('text-gray-500');
+
+                // 3. Un-highlight Register Button
                 regBtn.classList.remove('bg-white', 'shadow-sm', 'text-blue-600');
                 regBtn.classList.add('text-gray-500');
             }
         }
 
     async function handleAuth() {
-    const isRegister = !document.getElementById('register-fields').classList.contains('hidden');
-    const email = document.getElementById('email-input').value;
-    const password = document.getElementById('password-input').value;
+        const isRegister = !document.getElementById('register-fields').classList.contains('hidden');
+        const email = document.getElementById('email-input').value;
+        const password = document.getElementById('password-input').value;
 
-    if (!email || !password) {
-        alert("Please fill all fields");
-        return;
-    }
-
-    if (isRegister) {
-        const role = document.getElementById('user-role').value;
-        
-        // 1. Prepare the base data
-        let payload = { 
-            email, 
-            password, 
-            role 
-        };
-
-        // 2. Only attach admin data if the role is actually 'admin'
-        if (role === 'admin') {
-            payload.assigned_site_id = document.getElementById('admin-site')?.value || "1";
-            payload.admin_type = document.getElementById('admin-type')?.value || "entry";
-            payload.admin_floor = document.getElementById('admin-floor')?.value || "1";
-        } else {
-            // Explicitly send null for users so the backend knows to clear them
-            payload.assigned_site_id = null;
-            payload.admin_type = null;
-            payload.admin_floor = null;
+        if (!email || !password) {
+            alert("Please fill all fields");
+            return;
         }
 
-        try {
-            const response = await fetch('/api/register', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(payload) // Send the cleaned payload
-            });
-            const result = await response.json();
+        if (isRegister) {
+            // --- NEW: PASSWORD CONFIRMATION LOGIC ---
+            const confirmPassword = document.getElementById('confirm-password-input').value;
 
-            if (result.status === 'success') {
-                alert("Registration Successful! Now please Login.");
-                ToggleForm('login'); 
+            if (!confirmPassword) {
+                alert("Please confirm your password");
+                return;
+            }
+
+            if (password !== confirmPassword) {
+                alert("❌ Invalid Password: Passwords do not match. Please try again.");
+                return; // Stops the function here
+            }
+
+            const role = document.getElementById('user-role').value;
+            
+            // 1. Prepare the base data
+            let payload = { 
+                email, 
+                password, 
+                role 
+            };
+
+            // 2. Only attach admin data if the role is actually 'admin'
+            if (role === 'admin') {
+                payload.assigned_site_id = document.getElementById('admin-site')?.value || "1";
+                payload.admin_type = document.getElementById('admin-type')?.value || "entry";
+                payload.admin_floor = document.getElementById('admin-floor')?.value || "1";
             } else {
-                alert(result.message);
+                payload.assigned_site_id = null;
+                payload.admin_type = null;
+                payload.admin_floor = null;
             }
-        } catch (err) {
-            console.error(err);
-            alert("Server Error. Check if app.py terminal has errors.");
-        }
-    } else {
-                // --- LOGIN LOGIC ---
-                try {
-                    const response = await fetch('/api/login', {
-                        method: 'POST',
-                        headers: {'Content-Type': 'application/json'},
-                        body: JSON.stringify({ email, password })
-                    });
-                    const result = await response.json();
 
-                    if (result.status === 'success') {
-                        localStorage.setItem('userEmail', email);
-                        localStorage.setItem('role', result.role);
-                        localStorage.setItem('assignedSiteId', result.assignedSiteId);
-                        
-                        // ONLY try to read these values if the user is an admin 
-                        // AND the elements actually exist on the page
-                        if(result.role === 'admin') {
-                            const typeEl = document.getElementById('admin-type');
-                            const floorEl = document.getElementById('admin-floor');
-                            
-                            // Use the value from the element if it exists, otherwise use defaults
-                            localStorage.setItem('adminType', typeEl ? typeEl.value : 'entry');
-                            localStorage.setItem('adminFloor', floorEl ? floorEl.value : '1');
-                            
-                            window.location.href = "/admin";
-                        } else {
-                            window.location.href = "/user";
-                        }
-                    } else {
-                        alert(result.message);
-                    }
-                } catch (err) {
-                    console.error("Login Error:", err);
-                    alert("Login failed. Check if the server is running and database is initialized.");
+            try {
+                const response = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    alert("Registration Successful! Now please Login.");
+                    ToggleForm('login'); 
+                } else {
+                    alert(result.message);
                 }
+            } catch (err) {
+                console.error(err);
+                alert("Server Error. Check if app.py terminal has errors.");
+            }
+        } else {
+            // --- LOGIN LOGIC ---
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email, password })
+                });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    localStorage.setItem('userEmail', email);
+                    localStorage.setItem('role', result.role);
+                    localStorage.setItem('assignedSiteId', result.assignedSiteId);
+                    
+                    if(result.role === 'admin') {
+                        // result.adminType and result.adminFloor should come from your backend login response
+                        localStorage.setItem('adminType', result.adminType || 'entry');
+                        localStorage.setItem('adminFloor', result.adminFloor || '1');
+                        window.location.href = "/admin";
+                    } else {
+                        window.location.href = "/user";
+                    }
+                } else {
+                    alert(result.message);
+                }
+            } catch (err) {
+                console.error("Login Error:", err);
+                alert("Login failed.");
             }
         }
+    }
     </script>
 </body>
 </html>
